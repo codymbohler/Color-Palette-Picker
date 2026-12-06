@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Sun,
   Moon,
@@ -23,6 +23,10 @@ import {
   Check,
   Wand2,
   Eye,
+  Type,
+  Heading1,
+  AlignLeft,
+  Search,
 } from "lucide-react";
 
 /* ----------------------------------------------------------------
@@ -595,6 +599,419 @@ function buildExportString(format, palette) {
 }
 
 /* ----------------------------------------------------------------
+   Font data & helpers: a curated set of Google Fonts grouped by
+   category. Each entry lists the weights available for that family.
+   Weights are always requested as an explicit list, which keeps every
+   Google Fonts request valid for both static and variable families.
+   ---------------------------------------------------------------- */
+
+const FONT_CATEGORIES = [
+  { key: "sans", label: "Sans", generic: "sans-serif" },
+  { key: "serif", label: "Serif", generic: "serif" },
+  { key: "display", label: "Display", generic: "sans-serif" },
+  { key: "mono", label: "Mono", generic: "monospace" },
+];
+
+const CATEGORY_BY_KEY = Object.fromEntries(FONT_CATEGORIES.map((c) => [c.key, c]));
+
+const WEIGHTS_ALL = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+const WEIGHTS_300_700 = [300, 400, 500, 600, 700];
+const WEIGHTS_300_800 = [300, 400, 500, 600, 700, 800];
+
+const FONT_LIST = [
+  // Sans
+  ["Inter", "sans", WEIGHTS_ALL],
+  ["Roboto", "sans", [300, 400, 500, 700, 900]],
+  ["Open Sans", "sans", WEIGHTS_300_800],
+  ["Lato", "sans", [300, 400, 700, 900]],
+  ["Montserrat", "sans", WEIGHTS_ALL],
+  ["Poppins", "sans", WEIGHTS_300_800],
+  ["Nunito", "sans", WEIGHTS_300_800],
+  ["Work Sans", "sans", WEIGHTS_300_800],
+  ["DM Sans", "sans", WEIGHTS_300_700],
+  ["Manrope", "sans", WEIGHTS_300_800],
+  ["Raleway", "sans", WEIGHTS_300_800],
+  ["Source Sans 3", "sans", [300, 400, 600, 700, 900]],
+  ["Rubik", "sans", WEIGHTS_300_800],
+  ["Outfit", "sans", WEIGHTS_300_700],
+  ["Plus Jakarta Sans", "sans", WEIGHTS_300_800],
+  ["Figtree", "sans", WEIGHTS_300_800],
+  ["Lexend", "sans", WEIGHTS_300_700],
+  ["Space Grotesk", "sans", WEIGHTS_300_700],
+  // Serif
+  ["Playfair Display", "serif", [400, 500, 600, 700, 800, 900]],
+  ["Merriweather", "serif", [300, 400, 700, 900]],
+  ["Lora", "serif", [400, 500, 600, 700]],
+  ["Libre Baskerville", "serif", [400, 700]],
+  ["Cormorant Garamond", "serif", WEIGHTS_300_700],
+  ["EB Garamond", "serif", [400, 500, 600, 700, 800]],
+  ["Crimson Text", "serif", [400, 600, 700]],
+  ["PT Serif", "serif", [400, 700]],
+  ["Source Serif 4", "serif", [300, 400, 500, 600, 700, 900]],
+  ["DM Serif Display", "serif", [400]],
+  ["Fraunces", "serif", WEIGHTS_300_800],
+  ["Bitter", "serif", WEIGHTS_300_800],
+  ["Noto Serif", "serif", WEIGHTS_300_700],
+  ["Roboto Slab", "serif", WEIGHTS_300_700],
+  // Display
+  ["Bebas Neue", "display", [400]],
+  ["Oswald", "display", WEIGHTS_300_700],
+  ["Anton", "display", [400]],
+  ["Abril Fatface", "display", [400]],
+  ["Righteous", "display", [400]],
+  ["Lobster", "display", [400]],
+  ["Pacifico", "display", [400]],
+  ["Archivo Black", "display", [400]],
+  ["Alfa Slab One", "display", [400]],
+  ["Caveat", "display", [400, 500, 600, 700]],
+  ["Permanent Marker", "display", [400]],
+  ["Syne", "display", [400, 500, 600, 700, 800]],
+  ["Unbounded", "display", WEIGHTS_300_700],
+  // Mono
+  ["JetBrains Mono", "mono", WEIGHTS_300_700],
+  ["Fira Code", "mono", WEIGHTS_300_700],
+  ["Source Code Pro", "mono", WEIGHTS_300_700],
+  ["IBM Plex Mono", "mono", WEIGHTS_300_700],
+  ["Roboto Mono", "mono", WEIGHTS_300_700],
+  ["Space Mono", "mono", [400, 700]],
+  ["DM Mono", "mono", [300, 400, 500]],
+  ["Inconsolata", "mono", WEIGHTS_300_700],
+].map(([name, category, weights]) => ({ name, category, weights }));
+
+const FONT_BY_NAME = Object.fromEntries(FONT_LIST.map((f) => [f.name, f]));
+
+const FONT_ROLES = [
+  { key: "heading", label: "Heading", Icon: Heading1 },
+  { key: "body", label: "Body", Icon: AlignLeft },
+];
+
+const FONT_SAMPLES = {
+  heading: "Plan your week without the chaos",
+  body: "Nova keeps a team's tasks, docs and deadlines in one calm, shared view.",
+};
+
+function genericFor(family) {
+  return CATEGORY_BY_KEY[FONT_BY_NAME[family].category].generic;
+}
+
+// A full CSS font-family value with a generic fallback.
+function fontStack(family) {
+  return `'${family}', ${genericFor(family)}`;
+}
+
+function nearestWeight(weights, target) {
+  return weights.reduce((best, w) => (Math.abs(w - target) < Math.abs(best - target) ? w : best), weights[0]);
+}
+
+// Weight used for the semibold emphasis in the mock sites (buttons, labels):
+// the first available weight at least 200 above the Body weight.
+function emphasisWeight(family, bodyWeight) {
+  const weights = FONT_BY_NAME[family].weights;
+  return weights.find((w) => w >= bodyWeight + 200) ?? weights[weights.length - 1];
+}
+
+// entries: [{ family, weights: [400, 700] }]. Same family twice is merged.
+function googleFontsUrl(entries) {
+  const merged = new Map();
+  for (const { family, weights } of entries) {
+    const set = merged.get(family) || new Set();
+    weights.forEach((w) => set.add(w));
+    merged.set(family, set);
+  }
+  const params = Array.from(merged, ([family, set]) => {
+    const list = Array.from(set).sort((a, b) => a - b).join(";");
+    return `family=${family.replace(/ /g, "+")}:wght@${list}`;
+  });
+  return `https://fonts.googleapis.com/css2?${params.join("&")}&display=swap`;
+}
+
+// Font-list rows preview themselves in their own typeface. Only the
+// regular weight is requested, and only once per family.
+const previewLoaded = new Set();
+function loadPreview(family) {
+  if (previewLoaded.has(family)) return;
+  previewLoaded.add(family);
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = googleFontsUrl([{ family, weights: [400] }]);
+  document.head.appendChild(link);
+}
+
+const FONT_EXPORT_FORMATS = [
+  { key: "link", label: "Google Fonts Link" },
+  { key: "css", label: "CSS Variables" },
+  { key: "tailwind", label: "Tailwind" },
+];
+
+function buildFontExportString(format, fonts) {
+  const roles = FONT_ROLES.map((r) => r.key);
+  if (format === "link") {
+    const url = googleFontsUrl(roles.map((r) => ({ family: fonts[r].family, weights: [fonts[r].weight] })));
+    return [
+      '<link rel="preconnect" href="https://fonts.googleapis.com">',
+      '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+      `<link href="${url}" rel="stylesheet">`,
+    ].join("\n");
+  }
+  if (format === "css") {
+    const lines = [];
+    for (const r of roles) {
+      lines.push(`  --font-${r}: ${fontStack(fonts[r].family)};`);
+      lines.push(`  --font-weight-${r}: ${fonts[r].weight};`);
+      lines.push(`  --letter-spacing-${r}: ${fonts[r].letterSpacing}em;`);
+    }
+    return `:root {\n${lines.join("\n")}\n}`;
+  }
+  if (format === "tailwind") {
+    const lines = roles.map(
+      (r) =>
+        `  ${r}: ['${fonts[r].family}', '${genericFor(fonts[r].family)}'], // weight ${fonts[r].weight}, letter-spacing ${fonts[r].letterSpacing}em`
+    );
+    return `fontFamily: {\n${lines.join("\n")}\n}`;
+  }
+  return "";
+}
+
+/* ----------------------------------------------------------------
+   Section navigation (left sidebar) and the Font Selector panel
+   ---------------------------------------------------------------- */
+
+const SECTIONS = [
+  { key: "color", label: "Color Palette", Icon: PaletteIcon },
+  { key: "font", label: "Font Selector", Icon: Type },
+];
+
+function SectionNav({ chrome, activeSection, onSelect, className }) {
+  return (
+    <nav aria-label="Design tools" className={className}>
+      {SECTIONS.map((section) => {
+        const SectionIcon = section.Icon;
+        const active = activeSection === section.key;
+        return (
+          <button
+            key={section.key}
+            onClick={() => onSelect(section.key)}
+            aria-current={active ? "page" : undefined}
+            className="flex items-center gap-2.5 w-full text-left text-sm font-semibold px-3 py-2.5 rounded-xl transition-colors duration-150"
+            style={{
+              backgroundColor: active ? chrome.accent : chrome.bg,
+              color: active ? chrome.accentText : chrome.text,
+              border: `1px solid ${active ? chrome.accent : chrome.border}`,
+            }}
+          >
+            <SectionIcon size={16} className="flex-shrink-0" />
+            <span className="truncate">{section.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+function FontRow({ family, selected, chrome, onSelect }) {
+  useEffect(() => {
+    loadPreview(family);
+  }, [family]);
+  const category = CATEGORY_BY_KEY[FONT_BY_NAME[family].category];
+  return (
+    <button
+      role="option"
+      aria-selected={selected}
+      onClick={onSelect}
+      className="flex items-center justify-between gap-2 text-left px-3 py-2 rounded-xl transition-colors duration-150"
+      style={{
+        backgroundColor: selected ? chrome.accent : chrome.bg,
+        color: selected ? chrome.accentText : chrome.text,
+        border: `1px solid ${selected ? chrome.accent : chrome.border}`,
+      }}
+    >
+      <span className="text-base truncate" style={{ fontFamily: fontStack(family) }}>{family}</span>
+      <span className="text-xs flex-shrink-0 opacity-70">{category.label}</span>
+    </button>
+  );
+}
+
+function FontPanel({
+  chrome,
+  fonts,
+  activeRole,
+  setActiveRole,
+  onSelectFont,
+  onChangeFont,
+  exportFormat,
+  setExportFormat,
+  copied,
+  onCopy,
+}) {
+  const [category, setCategory] = useState("sans");
+  const [query, setQuery] = useState("");
+  const current = fonts[activeRole];
+  const meta = FONT_BY_NAME[current.family];
+  const q = query.trim().toLowerCase();
+  const visible = FONT_LIST.filter((f) => (q ? f.name.toLowerCase().includes(q) : f.category === category));
+  const roleLabel = FONT_ROLES.find((r) => r.key === activeRole).label;
+
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-1 mb-4">
+        {FONT_ROLES.map((role) => {
+          const RoleIcon = role.Icon;
+          const active = activeRole === role.key;
+          return (
+            <button
+              key={role.key}
+              onClick={() => setActiveRole(role.key)}
+              aria-pressed={active}
+              className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-xs font-semibold transition-colors duration-150 min-w-0"
+              style={{
+                backgroundColor: active ? chrome.accent : chrome.bg,
+                color: active ? chrome.accentText : chrome.text,
+                border: `1px solid ${active ? chrome.accent : chrome.border}`,
+              }}
+            >
+              <RoleIcon size={16} />
+              {role.label}
+              <span className="font-normal opacity-75 truncate max-w-full">{fonts[role.key].family}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <h2 className="text-sm font-bold mb-3" style={{ color: chrome.text }}>{roleLabel} font</h2>
+
+      <div className="rounded-2xl p-3 mb-4" style={{ backgroundColor: chrome.bg, border: `1px solid ${chrome.border}` }}>
+        <div className="text-xs mb-1.5" style={{ color: chrome.textSecondary }}>
+          {meta.name}, {CATEGORY_BY_KEY[meta.category].label.toLowerCase()}
+        </div>
+        <div
+          className="text-xl leading-snug"
+          style={{
+            color: chrome.text,
+            fontFamily: fontStack(current.family),
+            fontWeight: current.weight,
+            letterSpacing: `${current.letterSpacing}em`,
+          }}
+        >
+          {FONT_SAMPLES[activeRole]}
+        </div>
+      </div>
+
+      <div className="mb-4">
+        <div className="text-sm font-semibold mb-2" style={{ color: chrome.text }}>Weight</div>
+        <div className="flex flex-wrap gap-1.5">
+          {meta.weights.map((w) => {
+            const active = current.weight === w;
+            return (
+              <button
+                key={w}
+                onClick={() => onChangeFont(activeRole, { weight: w })}
+                aria-pressed={active}
+                className="text-xs font-semibold px-2.5 py-1 rounded-full transition-colors duration-150"
+                style={{
+                  backgroundColor: active ? chrome.accent : chrome.bg,
+                  color: active ? chrome.accentText : chrome.text,
+                  border: `1px solid ${active ? chrome.accent : chrome.border}`,
+                }}
+              >
+                {w}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mb-5">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-sm font-semibold" style={{ color: chrome.text }}>Letter spacing</span>
+          <span className="text-xs font-mono" style={{ color: chrome.textSecondary }}>
+            {current.letterSpacing.toFixed(3)}em
+          </span>
+        </div>
+        <input
+          type="range"
+          min="-0.05"
+          max="0.2"
+          step="0.005"
+          value={current.letterSpacing}
+          onChange={(e) => onChangeFont(activeRole, { letterSpacing: Number(e.target.value) })}
+          className="plain-slider"
+          style={{ "--track": chrome.textSecondary }}
+          aria-label={`${roleLabel} letter spacing, currently ${current.letterSpacing.toFixed(3)} em`}
+        />
+      </div>
+
+      <div className="relative mb-2">
+        <Search
+          size={13}
+          className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          style={{ color: chrome.textSecondary }}
+        />
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search all fonts"
+          aria-label="Search fonts"
+          className="w-full text-xs rounded-full pl-8 pr-3 py-2"
+          style={{ backgroundColor: chrome.bg, color: chrome.text, border: `1px solid ${chrome.border}` }}
+        />
+      </div>
+      <div className="flex flex-wrap gap-1.5 mb-2">
+        {FONT_CATEGORIES.map((c) => {
+          const active = !q && category === c.key;
+          return (
+            <button
+              key={c.key}
+              onClick={() => {
+                setQuery("");
+                setCategory(c.key);
+              }}
+              aria-pressed={active}
+              className="text-xs font-semibold px-3 py-1.5 rounded-full transition-colors duration-150"
+              style={{
+                backgroundColor: active ? chrome.accent : chrome.bg,
+                color: active ? chrome.accentText : chrome.text,
+                border: `1px solid ${active ? chrome.accent : chrome.border}`,
+              }}
+            >
+              {c.label}
+            </button>
+          );
+        })}
+      </div>
+      <div role="listbox" aria-label={`${roleLabel} font options`} className="flex flex-col gap-1 max-h-72 overflow-y-auto pr-1 mb-4">
+        {visible.length === 0 && (
+          <div className="text-xs py-2" style={{ color: chrome.textSecondary }}>No fonts match "{query}".</div>
+        )}
+        {visible.map((f) => (
+          <FontRow
+            key={f.name}
+            family={f.name}
+            selected={f.name === current.family}
+            chrome={chrome}
+            onSelect={() => onSelectFont(activeRole, f)}
+          />
+        ))}
+      </div>
+
+      <div className="mt-auto pt-4">
+        <div className="pt-3" style={{ borderTop: `1px solid ${chrome.border}` }}>
+          <ExportSection
+            chrome={chrome}
+            formats={FONT_EXPORT_FORMATS}
+            text={buildFontExportString(exportFormat, fonts)}
+            exportFormat={exportFormat}
+            setExportFormat={setExportFormat}
+            copied={copied}
+            onCopy={onCopy}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ----------------------------------------------------------------
    Secondary tool panels
    ---------------------------------------------------------------- */
 
@@ -764,11 +1181,11 @@ function ContrastTool({ chrome, palette }) {
   );
 }
 
-function ExportSection({ chrome, palette, exportFormat, setExportFormat, copied, onCopy }) {
+function ExportSection({ chrome, formats, text, exportFormat, setExportFormat, copied, onCopy }) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-3 flex-wrap">
-        {EXPORT_FORMATS.map((f) => (
+        {formats.map((f) => (
           <button
             key={f.key}
             onClick={() => setExportFormat(f.key)}
@@ -787,10 +1204,10 @@ function ExportSection({ chrome, palette, exportFormat, setExportFormat, copied,
         className="text-xs font-mono rounded-xl p-3 overflow-x-auto mb-3"
         style={{ backgroundColor: chrome.bg, color: chrome.text, border: `1px solid ${chrome.border}` }}
       >
-        {buildExportString(exportFormat, palette)}
+        {text}
       </pre>
       <button
-        onClick={onCopy}
+        onClick={() => onCopy(text)}
         className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full"
         style={{ backgroundColor: chrome.accent, color: chrome.accentText }}
       >
@@ -855,10 +1272,57 @@ export default function ColorPalettePicker() {
   const [exportFormat, setExportFormat] = useState("raw");
   const [copied, setCopied] = useState(false);
   const [activeTool, setActiveTool] = useState("custom");
+  const [activeSection, setActiveSection] = useState("color");
+  const [fonts, setFonts] = useState({
+    heading: { family: "Inter", weight: 700, letterSpacing: 0 },
+    body: { family: "Inter", weight: 400, letterSpacing: 0 },
+  });
+  const [activeFontRole, setActiveFontRole] = useState("heading");
+  const [fontExportFormat, setFontExportFormat] = useState("link");
 
   const chrome = computeChrome(appTheme, palette);
   const CurrentSite = MOCK_SITES[mockIndex].Component;
   const activeToolMeta = TOOLS.find((t) => t.key === activeTool);
+
+  const headingFamily = fonts.heading.family;
+  const bodyFamily = fonts.body.family;
+  // CSS variables read by the .fp-site and [data-fonts] rules in the style block below.
+  const fontVars = {
+    "--font-heading": fontStack(headingFamily),
+    "--font-body": fontStack(bodyFamily),
+    "--w-heading": String(fonts.heading.weight),
+    "--w-body": String(fonts.body.weight),
+    "--w-emph": String(emphasisWeight(bodyFamily, fonts.body.weight)),
+    "--ls-heading": `${fonts.heading.letterSpacing}em`,
+    "--ls-body": `${fonts.body.letterSpacing}em`,
+  };
+
+  // Keep one stylesheet link in sync with the two selected families. All of a
+  // family's weights are requested so changing weight needs no new download.
+  useEffect(() => {
+    const url = googleFontsUrl(
+      [headingFamily, bodyFamily].map((family) => ({ family, weights: FONT_BY_NAME[family].weights }))
+    );
+    let link = document.getElementById("selected-fonts");
+    if (!link) {
+      link = document.createElement("link");
+      link.id = "selected-fonts";
+      link.rel = "stylesheet";
+      document.head.appendChild(link);
+    }
+    if (link.getAttribute("href") !== url) link.setAttribute("href", url);
+  }, [headingFamily, bodyFamily]);
+
+  function selectFont(role, meta) {
+    setFonts((prev) => ({
+      ...prev,
+      [role]: { ...prev[role], family: meta.name, weight: nearestWeight(meta.weights, prev[role].weight) },
+    }));
+  }
+
+  function updateFont(role, changes) {
+    setFonts((prev) => ({ ...prev, [role]: { ...prev[role], ...changes } }));
+  }
 
   function updateRole(roleKey, hex) {
     setPalette((prev) => ({ ...prev, [roleKey]: { hex, name: nearestColorName(hex) } }));
@@ -933,8 +1397,7 @@ export default function ColorPalettePicker() {
     reader.readAsDataURL(file);
   }
 
-  function handleCopyExport() {
-    const text = buildExportString(exportFormat, palette);
+  function handleCopyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard
         .writeText(text)
@@ -949,7 +1412,8 @@ export default function ColorPalettePicker() {
   return (
     <div
       className="w-full font-sans min-h-screen lg:min-h-0 lg:h-screen lg:flex lg:flex-col"
-      style={{ backgroundColor: chrome.bg, color: chrome.text, transition: "background-color 250ms, color 250ms" }}
+      data-fonts={appTheme === "palette" ? "on" : "off"}
+      style={{ ...fontVars, backgroundColor: chrome.bg, color: chrome.text, transition: "background-color 250ms, color 250ms" }}
     >
       {/* Header */}
       <header
@@ -973,11 +1437,18 @@ export default function ColorPalettePicker() {
       </header>
 
       <div className="flex flex-col lg:flex-row lg:flex-1 lg:min-h-0">
-        {/* Left sidebar: intentionally blank for now */}
+        {/* Left sidebar: section switcher (drives the right panel) */}
         <aside
           className="hidden lg:block lg:order-1 lg:w-72 xl:w-80 flex-shrink-0 p-4 lg:border-r lg:overflow-y-auto"
           style={{ backgroundColor: chrome.surface, borderColor: chrome.border }}
-        />
+        >
+          <SectionNav
+            chrome={chrome}
+            activeSection={activeSection}
+            onSelect={setActiveSection}
+            className="flex flex-col gap-1.5"
+          />
+        </aside>
 
         {/* Center: live preview */}
         <main className="order-1 lg:order-2 lg:flex-1 min-w-0 p-4 lg:p-6 flex flex-col lg:min-h-0">
@@ -988,7 +1459,9 @@ export default function ColorPalettePicker() {
             onSelect={setMockIndex}
             contentBg={palette.background.hex}
           >
-            <CurrentSite palette={palette} />
+            <div className="fp-site">
+              <CurrentSite palette={palette} />
+            </div>
           </BrowserFrame>
         </main>
 
@@ -997,53 +1470,77 @@ export default function ColorPalettePicker() {
           className="order-3 lg:w-80 xl:w-96 flex-shrink-0 p-4 border-t lg:border-t-0 lg:border-l lg:overflow-y-auto flex flex-col"
           style={{ backgroundColor: chrome.surface, borderColor: chrome.border }}
         >
-          <div className="grid grid-cols-4 gap-1 mb-4">
-            {TOOLS.map((tool) => {
-              const ToolIcon = tool.Icon;
-              const active = activeTool === tool.key;
-              return (
-                <button
-                  key={tool.key}
-                  onClick={() => setActiveTool(tool.key)}
-                  title={tool.label}
-                  aria-label={tool.label}
-                  aria-pressed={active}
-                  className="flex flex-col items-center gap-1 py-2 rounded-xl text-xs font-semibold transition-colors duration-150"
-                  style={{
-                    backgroundColor: active ? chrome.accent : chrome.bg,
-                    color: active ? chrome.accentText : chrome.text,
-                    border: `1px solid ${active ? chrome.accent : chrome.border}`,
-                  }}
-                >
-                  <ToolIcon size={16} />
-                  {tool.short}
-                </button>
-              );
-            })}
-          </div>
-
-          <h2 className="text-sm font-bold mb-3" style={{ color: chrome.text }}>{activeToolMeta.label}</h2>
-
-          {activeTool === "custom" && <CustomTool chrome={chrome} palette={palette} onChange={updateRole} />}
-          {activeTool === "harmony" && <HarmonyTool chrome={chrome} onApply={setPalette} />}
-          {activeTool === "screenshot" && (
-            <ScreenshotTool chrome={chrome} extractedColors={extractedColors} isExtracting={isExtracting} onUpload={handleScreenshotUpload} />
-          )}
-          {activeTool === "contrast" && <ContrastTool chrome={chrome} palette={palette} />}
-
-          {(activeTool === "custom" || activeTool === "harmony") && (
-            <div className="mt-auto pt-4">
-              <div className="pt-3" style={{ borderTop: `1px solid ${chrome.border}` }}>
-                <ExportSection
-                  chrome={chrome}
-                  palette={palette}
-                  exportFormat={exportFormat}
-                  setExportFormat={setExportFormat}
-                  copied={copied}
-                  onCopy={handleCopyExport}
-                />
+          <SectionNav
+            chrome={chrome}
+            activeSection={activeSection}
+            onSelect={setActiveSection}
+            className="lg:hidden grid grid-cols-2 gap-1.5 mb-4"
+          />
+          {activeSection === "font" ? (
+            <FontPanel
+              chrome={chrome}
+              fonts={fonts}
+              activeRole={activeFontRole}
+              setActiveRole={setActiveFontRole}
+              onSelectFont={selectFont}
+              onChangeFont={updateFont}
+              exportFormat={fontExportFormat}
+              setExportFormat={setFontExportFormat}
+              copied={copied}
+              onCopy={handleCopyText}
+            />
+          ) : (
+            <>
+              <div className="grid grid-cols-4 gap-1 mb-4">
+                {TOOLS.map((tool) => {
+                  const ToolIcon = tool.Icon;
+                  const active = activeTool === tool.key;
+                  return (
+                    <button
+                      key={tool.key}
+                      onClick={() => setActiveTool(tool.key)}
+                      title={tool.label}
+                      aria-label={tool.label}
+                      aria-pressed={active}
+                      className="flex flex-col items-center gap-1 py-2 rounded-xl text-xs font-semibold transition-colors duration-150"
+                      style={{
+                        backgroundColor: active ? chrome.accent : chrome.bg,
+                        color: active ? chrome.accentText : chrome.text,
+                        border: `1px solid ${active ? chrome.accent : chrome.border}`,
+                      }}
+                    >
+                      <ToolIcon size={16} />
+                      {tool.short}
+                    </button>
+                  );
+                })}
               </div>
-            </div>
+
+              <h2 className="text-sm font-bold mb-3" style={{ color: chrome.text }}>{activeToolMeta.label}</h2>
+
+              {activeTool === "custom" && <CustomTool chrome={chrome} palette={palette} onChange={updateRole} />}
+              {activeTool === "harmony" && <HarmonyTool chrome={chrome} onApply={setPalette} />}
+              {activeTool === "screenshot" && (
+                <ScreenshotTool chrome={chrome} extractedColors={extractedColors} isExtracting={isExtracting} onUpload={handleScreenshotUpload} />
+              )}
+              {activeTool === "contrast" && <ContrastTool chrome={chrome} palette={palette} />}
+
+              {(activeTool === "custom" || activeTool === "harmony") && (
+                <div className="mt-auto pt-4">
+                  <div className="pt-3" style={{ borderTop: `1px solid ${chrome.border}` }}>
+                    <ExportSection
+                      chrome={chrome}
+                      formats={EXPORT_FORMATS}
+                      text={buildExportString(exportFormat, palette)}
+                      exportFormat={exportFormat}
+                      setExportFormat={setExportFormat}
+                      copied={copied}
+                      onCopy={handleCopyText}
+                    />
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </aside>
       </div>
@@ -1085,6 +1582,77 @@ export default function ColorPalettePicker() {
         .hue-slider::-moz-range-track {
           height: 10px;
           border-radius: 9999px;
+        }
+
+        .plain-slider {
+          -webkit-appearance: none;
+          appearance: none;
+          width: 100%;
+          height: 10px;
+          border-radius: 9999px;
+          background: color-mix(in srgb, var(--track) 35%, transparent);
+          outline: none;
+        }
+        .plain-slider:focus-visible {
+          outline: 2px solid var(--track);
+          outline-offset: 3px;
+        }
+        .plain-slider::-webkit-slider-thumb {
+          -webkit-appearance: none;
+          appearance: none;
+          width: 20px;
+          height: 20px;
+          border-radius: 9999px;
+          background: #FFFFFF;
+          border: 2px solid rgba(0, 0, 0, 0.25);
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+          cursor: pointer;
+        }
+        .plain-slider::-moz-range-thumb {
+          width: 20px;
+          height: 20px;
+          border-radius: 9999px;
+          background: #FFFFFF;
+          border: 2px solid rgba(0, 0, 0, 0.25);
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+          cursor: pointer;
+        }
+        .plain-slider::-moz-range-track {
+          height: 10px;
+          border-radius: 9999px;
+          background: transparent;
+        }
+
+        /* Selected fonts in the mock sites. These rules are unlayered, so they
+           win over Tailwind's font-bold / font-semibold utilities. Brand names
+           and headings use the Heading font; everything else uses Body, with
+           semibold emphasis following the Body weight. */
+        .fp-site {
+          font-family: var(--font-body);
+          font-weight: var(--w-body);
+          letter-spacing: var(--ls-body);
+        }
+        .fp-site .font-semibold {
+          font-weight: var(--w-emph);
+        }
+        .fp-site h1,
+        .fp-site h2,
+        .fp-site .font-bold {
+          font-family: var(--font-heading);
+          font-weight: var(--w-heading);
+          letter-spacing: var(--ls-heading);
+        }
+
+        /* Palette mode: the app's own interface wears the selected fonts too. */
+        [data-fonts="on"] {
+          font-family: var(--font-body);
+          letter-spacing: var(--ls-body);
+        }
+        [data-fonts="on"] h1,
+        [data-fonts="on"] h2 {
+          font-family: var(--font-heading);
+          font-weight: var(--w-heading);
+          letter-spacing: var(--ls-heading);
         }
       `}</style>
     </div>
