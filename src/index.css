@@ -1,1 +1,110 @@
 @import "tailwindcss";
+
+.hue-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    hsl(0, 70%, 55%), hsl(60, 70%, 55%), hsl(120, 70%, 55%),
+    hsl(180, 70%, 55%), hsl(240, 70%, 55%), hsl(300, 70%, 55%), hsl(360, 70%, 55%)
+  );
+  outline: none;
+}
+.hue-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 2px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.hue-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 2px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.hue-slider::-moz-range-track {
+  height: 10px;
+  border-radius: 9999px;
+}
+
+.plain-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--track) 35%, transparent);
+  outline: none;
+}
+.plain-slider:focus-visible {
+  outline: 2px solid var(--track);
+  outline-offset: 3px;
+}
+.plain-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 2px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.plain-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 2px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.plain-slider::-moz-range-track {
+  height: 10px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+/* Selected fonts in the mock sites. These rules are unlayered, so they
+   win over Tailwind's font-bold / font-semibold utilities. Brand names
+   and headings use the Heading font; everything else uses Body, with
+   semibold emphasis following the Body weight. */
+.fp-site {
+  font-family: var(--font-body);
+  font-weight: var(--w-body);
+  letter-spacing: var(--ls-body);
+}
+.fp-site .font-semibold {
+  font-weight: var(--w-emph);
+}
+.fp-site h1,
+.fp-site h2,
+.fp-site .font-bold {
+  font-family: var(--font-heading);
+  font-weight: var(--w-heading);
+  letter-spacing: var(--ls-heading);
+}
+
+/* Palette mode: the app's own interface wears the selected fonts too. */
+[data-fonts="on"] {
+  font-family: var(--font-body);
+  letter-spacing: var(--ls-body);
+}
+[data-fonts="on"] h1,
+[data-fonts="on"] h2 {
+  font-family: var(--font-heading);
+  font-weight: var(--w-heading);
+  letter-spacing: var(--ls-heading);
+}
