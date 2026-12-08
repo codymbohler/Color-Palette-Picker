@@ -32,17 +32,42 @@ the right panel changes to match.
   config snippet, or JSON. The Font Selector has its own export: a Google
   Fonts link, CSS variables, or a Tailwind snippet.
 
-## Getting started
+## Run the application
+
+### 1. Install Node.js
+
+This project requires Node.js, which includes npm.
+
+Download and install it from:
+https://nodejs.org
+
+### 2. Download the latest release & unzip
+
+The current version is Color Palette Picker v1.2.0
+
+### 3. Open a terminal & navigate to the app's folder
+
+In the terminal navigate to the root folder using the cd command
+
+```bash
+cd Downloads\Color-Palette-Picker-1.2.0\Color-Palette-Picker-1.2.0
+```
+
+### 4. Install the required packages
 
 ```bash
 npm install
+```
+
+### 5. Start the application
+
+```bash
 npm run dev
 ```
 
-Then open the local URL Vite prints (usually `http://localhost:5173`).
+### 6. Open the local URL link in your browser.
 
-Fonts load from Google Fonts, so the Font Selector needs an internet
-connection to preview them.
+
 
 ## Build for production
 
@@ -59,5 +84,8 @@ The production files are written to `dist/`.
 - [Tailwind CSS v4](https://tailwindcss.com/)
 - [lucide-react](https://lucide.dev/) for icons
 - [Google Fonts](https://fonts.google.com/) for the Font Selector
+
+Fonts load from Google Fonts, so the Font Selector needs an internet
+connection to preview them.
 
 The main component lives in `src/ColorPalettePicker.jsx`.
