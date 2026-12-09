@@ -1,3 +1,5 @@
+<img width="1918" height="1003" alt="Screenshot 2026-12-09 001329" src="https://github.com/user-attachments/assets/d9f6de83-5dfd-4a1f-bfd2-51c56f7714a1" />
+
 # Color Palette Picker
 
 An experimental project, and a fun way to mess around with colors and text in
