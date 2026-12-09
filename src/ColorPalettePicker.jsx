@@ -69,6 +69,7 @@ export default function ColorPalettePicker() {
   const [palette, setPalette] = useState(() => buildPalette("monochromatic", 216));
   const [appTheme, setAppTheme] = useState("dark");
   const [mockIndex, setMockIndex] = useState(0);
+  const [showRoles, setShowRoles] = useState(false);
   const extraction = useColorExtraction();
   const [exportFormat, setExportFormat] = useState("raw");
   const [copied, setCopied] = useState(false);
@@ -190,8 +191,10 @@ export default function ColorPalettePicker() {
             activeIndex={mockIndex}
             onSelect={setMockIndex}
             contentBg={palette.background.hex}
+            showRoles={showRoles}
+            onToggleRoles={() => setShowRoles((prev) => !prev)}
           >
-            <div className="fp-site">
+            <div className={showRoles ? "fp-site show-roles" : "fp-site"}>
               <CurrentSite palette={palette} />
             </div>
           </BrowserFrame>

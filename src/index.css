@@ -108,3 +108,38 @@
   font-weight: var(--w-heading);
   letter-spacing: var(--ls-heading);
 }
+
+/* "Show roles" view: outline every element that carries a palette role and tag
+   it with the role name and hex. The elements opt in with a data-role attribute
+   (see components/sites/roles.js). */
+.show-roles [data-role] {
+  position: relative;
+  outline: 2px dashed rgba(0, 0, 0, 0.8);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.6);
+}
+.show-roles [data-role]::after {
+  content: attr(data-role);
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 20;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: #111111;
+  color: #ffffff;
+  box-shadow: 0 0 0 1.5px #ffffff;
+  font: 600 9px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.show-roles [data-role^="Background"]::after {
+  top: auto;
+  bottom: 4px;
+}
+.show-roles [data-role^="Text"]::after {
+  left: auto;
+  right: 4px;
+}

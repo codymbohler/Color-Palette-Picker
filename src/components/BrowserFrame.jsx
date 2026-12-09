@@ -6,9 +6,11 @@ import {
   Star,
   Download,
   MoreHorizontal,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
-export default function BrowserFrame({ chrome, sites, activeIndex, onSelect, contentBg, children }) {
+export default function BrowserFrame({ chrome, sites, activeIndex, onSelect, contentBg, showRoles, onToggleRoles, children }) {
   const siteLabel = sites[activeIndex].label;
   return (
     <div
@@ -67,6 +69,20 @@ export default function BrowserFrame({ chrome, sites, activeIndex, onSelect, con
         >
           https://{siteLabel}
         </div>
+        <button
+          onClick={onToggleRoles}
+          aria-pressed={showRoles}
+          aria-label="Show roles"
+          title="Label each area with its palette role"
+          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full flex-shrink-0 transition-colors duration-150"
+          style={{
+            backgroundColor: showRoles ? chrome.accent : chrome.bg,
+            color: showRoles ? chrome.accentText : chrome.textSecondary,
+          }}
+        >
+          {showRoles ? <Eye size={13} /> : <EyeOff size={13} />}
+          <span className="hidden sm:inline">Show roles</span>
+        </button>
         <Star size={14} className="flex-shrink-0" style={{ color: chrome.textSecondary }} />
         <div className="flex items-center gap-2.5 flex-shrink-0">
           <Download size={14} style={{ color: chrome.textSecondary }} />
