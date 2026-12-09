@@ -86,8 +86,3 @@ The production files are written to `dist/`.
 - [Tailwind CSS v4](https://tailwindcss.com/)
 - [lucide-react](https://lucide.dev/) for icons
 - [Google Fonts](https://fonts.google.com/) for the Font Selector
-
-Fonts load from Google Fonts, so the Font Selector needs an internet
-connection to preview them.
-
-The main component lives in `src/ColorPalettePicker.jsx`.
