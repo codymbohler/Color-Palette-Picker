@@ -54,6 +54,9 @@ export const HARMONY_TYPES = [
   { key: "triadic", label: "Triadic" },
 ];
 
+// The harmony the app starts with, and the one the Harmony Generator opens on.
+export const DEFAULT_HARMONY = { type: "splitComplementary", hue: 190 };
+
 export const ROLE_ORDER = ["background", "surface", "text", "primary", "secondary", "accent"];
 
 export const ROLE_INFO = {

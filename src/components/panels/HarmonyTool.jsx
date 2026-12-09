@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { hexToRgba } from "../../lib/color.js";
-import { HARMONY_TYPES, buildPalette } from "../../lib/harmony.js";
+import { DEFAULT_HARMONY, HARMONY_TYPES, buildPalette } from "../../lib/harmony.js";
 
 export default function HarmonyTool({ chrome, onApply }) {
-  const [type, setType] = useState("monochromatic");
-  const [hue, setHue] = useState(216);
+  const [type, setType] = useState(DEFAULT_HARMONY.type);
+  const [hue, setHue] = useState(DEFAULT_HARMONY.hue);
   const preview = buildPalette(type, hue);
 
   function applyType(newType) {

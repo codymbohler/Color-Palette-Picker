@@ -21,7 +21,7 @@ import { MOCK_SITES } from "./components/sites/index.js";
 import { hexToRgba, nearestColorName, contrastText } from "./lib/color.js";
 import { EXPORT_FORMATS, buildExportString } from "./lib/export.js";
 import { FONT_BY_NAME, fontStack, nearestWeight, emphasisWeight, googleFontsUrl } from "./lib/fonts.js";
-import { buildPalette } from "./lib/harmony.js";
+import { DEFAULT_HARMONY, buildPalette } from "./lib/harmony.js";
 import useColorExtraction from "./hooks/useColorExtraction.js";
 
 const TOOLS = [
@@ -66,7 +66,7 @@ function computeChrome(appTheme, palette) {
 }
 
 export default function ColorPalettePicker() {
-  const [palette, setPalette] = useState(() => buildPalette("monochromatic", 216));
+  const [palette, setPalette] = useState(() => buildPalette(DEFAULT_HARMONY.type, DEFAULT_HARMONY.hue));
   const [appTheme, setAppTheme] = useState("dark");
   const [mockIndex, setMockIndex] = useState(0);
   const [showRoles, setShowRoles] = useState(false);
