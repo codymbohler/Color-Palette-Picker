@@ -81,6 +81,26 @@ export function hslToHex(h, s, l) {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
 }
 
+function hexToSaturationLightness(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  const d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  return { s: s * 100, l: l * 100 };
+}
+
+// Near-white, near-black and gray colors: usually the page and the body text of
+// a screenshot, so the importer can hide them. Tune the thresholds here.
+export function isNeutral(hex) {
+  const { s, l } = hexToSaturationLightness(hex);
+  return s < 10 || l > 95 || l < 8;
+}
+
 export function nearestColorName(hex) {
   const { r, g, b } = hexToRgb(hex);
   let best = NAMED_COLORS[0];

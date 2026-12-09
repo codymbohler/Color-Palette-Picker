@@ -22,6 +22,7 @@ import { hexToRgba, nearestColorName, contrastText } from "./lib/color.js";
 import { EXPORT_FORMATS, buildExportString } from "./lib/export.js";
 import { FONT_BY_NAME, fontStack, nearestWeight, emphasisWeight, googleFontsUrl } from "./lib/fonts.js";
 import { buildPalette } from "./lib/harmony.js";
+import useColorExtraction from "./hooks/useColorExtraction.js";
 
 const TOOLS = [
   { key: "custom", label: "Custom", short: "Custom", Icon: Pencil },
@@ -68,8 +69,7 @@ export default function ColorPalettePicker() {
   const [palette, setPalette] = useState(() => buildPalette("monochromatic", 216));
   const [appTheme, setAppTheme] = useState("dark");
   const [mockIndex, setMockIndex] = useState(0);
-  const [extractedColors, setExtractedColors] = useState([]);
-  const [isExtracting, setIsExtracting] = useState(false);
+  const extraction = useColorExtraction();
   const [exportFormat, setExportFormat] = useState("raw");
   const [copied, setCopied] = useState(false);
   const [activeTool, setActiveTool] = useState("custom");
@@ -127,75 +127,6 @@ export default function ColorPalettePicker() {
 
   function updateRole(roleKey, hex) {
     setPalette((prev) => ({ ...prev, [roleKey]: { hex, name: nearestColorName(hex) } }));
-  }
-
-  function handleScreenshotUpload(e) {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    setIsExtracting(true);
-    setExtractedColors([]);
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        // Downscale before sampling so the pixel loop stays fast and simple
-        // regardless of how large the original screenshot is.
-        const maxDim = 150;
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
-        const { data } = ctx.getImageData(0, 0, w, h);
-
-        // Frequency binning: snap each pixel to a coarser color grid so
-        // near-identical colors (anti-aliasing, JPEG noise) count together.
-        const bucketSize = 24;
-        const buckets = new Map();
-        for (let i = 0; i < data.length; i += 4) {
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
-          const a = data[i + 3];
-          if (a < 128) continue; // skip transparent pixels
-          const key = [
-            Math.round(r / bucketSize),
-            Math.round(g / bucketSize),
-            Math.round(b / bucketSize),
-          ].join(",");
-          const bucket = buckets.get(key);
-          if (bucket) {
-            bucket.r += r;
-            bucket.g += g;
-            bucket.b += b;
-            bucket.count += 1;
-          } else {
-            buckets.set(key, { r, g, b, count: 1 });
-          }
-        }
-
-        const top = Array.from(buckets.values())
-          .sort((x, y) => y.count - x.count)
-          .slice(0, 8)
-          .map((bucket) => {
-            const r = Math.round(bucket.r / bucket.count);
-            const g = Math.round(bucket.g / bucket.count);
-            const b = Math.round(bucket.b / bucket.count);
-            const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`.toUpperCase();
-            return { hex, name: nearestColorName(hex) };
-          });
-
-        setExtractedColors(top);
-        setIsExtracting(false);
-      };
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
   }
 
   function handleCopyText(text) {
@@ -322,7 +253,7 @@ export default function ColorPalettePicker() {
               {activeTool === "custom" && <CustomTool chrome={chrome} palette={palette} onChange={updateRole} />}
               {activeTool === "harmony" && <HarmonyTool chrome={chrome} onApply={setPalette} />}
               {activeTool === "screenshot" && (
-                <ScreenshotTool chrome={chrome} extractedColors={extractedColors} isExtracting={isExtracting} onUpload={handleScreenshotUpload} />
+                <ScreenshotTool chrome={chrome} palette={palette} extraction={extraction} onApplyRole={updateRole} />
               )}
               {activeTool === "contrast" && <ContrastTool chrome={chrome} palette={palette} />}
 
