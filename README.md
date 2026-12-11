@@ -1,25 +1,27 @@
-<img width="1918" height="1003" alt="Screenshot 2026-12-09 001329" src="https://github.com/user-attachments/assets/d9f6de83-5dfd-4a1f-bfd2-51c56f7714a1" />
+<img width="1919" height="1003" alt="Screenshot 2026-12-11 153506" src="https://github.com/user-attachments/assets/4b585020-3138-4332-bcc9-1e4c9639d550" />
 
 # Color Palette Picker
 
-A tool for fontend prototyping color palettes and fonts in a browser setting.
-Build a color palette by hand, choose fonts, and see them applied
-to a live mock site instantly — then fine-tune, check accessibility, and export
-to code. Custom page is coming soon.
+A tool for prototyping color palettes and fonts in a browser setting before you build.
+Create a color palette by hand or choose a preset and see it applied
+to a mock site instantly. You can adjust fonts and create your own custom webpage.
+Fine-tune, check accessibility, and export to code.
 
 ## What it does
 
-The left panel switches between **Color Palette** and **Font Selector**, and
-the right panel changes to match.
+The left panel switches between **Color Palette**, **Font Selector**, and **Page Builder**
+The right panel is where your tools live
 
 - **Direct color editing** — six roles (Background, Surface, Text, Primary,
-  Secondary, Accent), each a click away from the native color picker. Every
+  Secondary, Accent), adjust each with the native color picker. Every
   change updates the mock preview immediately.
 - **Font Selector** — two roles (Heading and Body), each with its own font,
   weight, and letter spacing. Choose from a curated list of Google Fonts
   grouped by category (Sans, Serif, Display, Mono), or search the whole list.
-- **Live mock preview** — four mock site templates (SaaS landing page,
-  portfolio, shop, blog) rendered inside a browser-style frame, so you can
+- **Page Builder** — create a custom mock website by adding various elements
+  for contrast comparison.
+- **Live mock preview** — five mock site templates (SaaS landing page,
+  portfolio, shop, blog, custom) rendered inside a browser-style frame, so you can
   see your colors and fonts in context rather than as isolated swatches.
 - **Palette mode** — the app's own UI can wear the palette and the selected
   fonts too, not just the preview.
