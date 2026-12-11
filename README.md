@@ -47,14 +47,14 @@ https://nodejs.org
 
 ### 2. Download the latest release & unzip
 
-The current version is Color Palette Picker v1.2.0
+The current version is Color Palette Picker v1.3.0
 
 ### 3. Open a terminal & navigate to the app's folder
 
 In the terminal navigate to the root folder using the cd command
 
 ```bash
-cd Downloads\Color-Palette-Picker-1.2.0\Color-Palette-Picker-1.2.0
+cd Downloads\Color-Palette-Picker-1.3.0\Color-Palette-Picker-1.3.0
 ```
 
 ### 4. Install the required packages
