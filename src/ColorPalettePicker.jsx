@@ -12,17 +12,19 @@ import BrowserFrame from "./components/BrowserFrame.jsx";
 import ExportSection from "./components/ExportSection.jsx";
 import ModeButton from "./components/ModeButton.jsx";
 import SectionNav from "./components/SectionNav.jsx";
+import PageBuilder from "./components/panels/PageBuilder.jsx";
 import ContrastTool from "./components/panels/ContrastTool.jsx";
 import CustomTool from "./components/panels/CustomTool.jsx";
 import FontPanel from "./components/panels/FontPanel.jsx";
 import HarmonyTool from "./components/panels/HarmonyTool.jsx";
 import ScreenshotTool from "./components/panels/ScreenshotTool.jsx";
-import { MOCK_SITES } from "./components/sites/index.js";
+import { CUSTOM_SITE_INDEX, MOCK_SITES } from "./components/sites/index.js";
 import { hexToRgba, nearestColorName, contrastText } from "./lib/color.js";
 import { EXPORT_FORMATS, buildExportString } from "./lib/export.js";
 import { FONT_BY_NAME, fontStack, nearestWeight, emphasisWeight, googleFontsUrl } from "./lib/fonts.js";
 import { DEFAULT_HARMONY, buildPalette } from "./lib/harmony.js";
 import useColorExtraction from "./hooks/useColorExtraction.js";
+import usePageBuilder from "./hooks/usePageBuilder.js";
 
 const TOOLS = [
   { key: "custom", label: "Custom", short: "Custom", Icon: Pencil },
@@ -71,6 +73,7 @@ export default function ColorPalettePicker() {
   const [mockIndex, setMockIndex] = useState(0);
   const [showRoles, setShowRoles] = useState(false);
   const extraction = useColorExtraction();
+  const pageBuilder = usePageBuilder();
   const [exportFormat, setExportFormat] = useState("raw");
   const [copied, setCopied] = useState(false);
   const [activeTool, setActiveTool] = useState("custom");
@@ -114,6 +117,12 @@ export default function ColorPalettePicker() {
     }
     if (link.getAttribute("href") !== url) link.setAttribute("href", url);
   }, [headingFamily, bodyFamily]);
+
+  // Choosing the Page Builder brings the custom page to the front of the preview.
+  function selectSection(section) {
+    setActiveSection(section);
+    if (section === "page") setMockIndex(CUSTOM_SITE_INDEX);
+  }
 
   function selectFont(role, meta) {
     setFonts((prev) => ({
@@ -178,7 +187,7 @@ export default function ColorPalettePicker() {
           <SectionNav
             chrome={chrome}
             activeSection={activeSection}
-            onSelect={setActiveSection}
+            onSelect={selectSection}
             className="flex flex-col gap-1.5"
           />
         </aside>
@@ -195,7 +204,7 @@ export default function ColorPalettePicker() {
             onToggleRoles={() => setShowRoles((prev) => !prev)}
           >
             <div className={showRoles ? "fp-site show-roles" : "fp-site"}>
-              <CurrentSite palette={palette} />
+              <CurrentSite palette={palette} blocks={pageBuilder.blocks} />
             </div>
           </BrowserFrame>
         </main>
@@ -208,10 +217,17 @@ export default function ColorPalettePicker() {
           <SectionNav
             chrome={chrome}
             activeSection={activeSection}
-            onSelect={setActiveSection}
-            className="lg:hidden grid grid-cols-2 gap-1.5 mb-4"
+            onSelect={selectSection}
+            className="lg:hidden grid grid-cols-3 gap-1.5 mb-4"
           />
-          {activeSection === "font" ? (
+          {activeSection === "page" ? (
+            <PageBuilder
+              chrome={chrome}
+              palette={palette}
+              builder={pageBuilder}
+              onShowPage={() => setMockIndex(CUSTOM_SITE_INDEX)}
+            />
+          ) : activeSection === "font" ? (
             <FontPanel
               chrome={chrome}
               fonts={fonts}

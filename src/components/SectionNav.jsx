@@ -1,8 +1,9 @@
-import { Palette as PaletteIcon, Type } from "lucide-react";
+import { LayoutTemplate, Palette as PaletteIcon, Type } from "lucide-react";
 
 const SECTIONS = [
   { key: "color", label: "Color Palette", Icon: PaletteIcon },
   { key: "font", label: "Font Selector", Icon: Type },
+  { key: "page", label: "Page Builder", Icon: LayoutTemplate },
 ];
 
 export default function SectionNav({ chrome, activeSection, onSelect, className }) {
