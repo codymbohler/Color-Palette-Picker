@@ -2,10 +2,10 @@
 
 # Color Palette Picker
 
-An experimental project, and a fun way to mess around with colors and text in
-a live setting. Build a color palette by hand, pick fonts, and see both applied
+A tool for fontend prototyping color palettes and fonts in a browser setting.
+Build a color palette by hand, choose fonts, and see them applied
 to a live mock site instantly — then fine-tune, check accessibility, and export
-to code.
+to code. Custom page is coming soon.
 
 ## What it does
 
